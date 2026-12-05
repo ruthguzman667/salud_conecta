@@ -106,4 +106,8 @@ input[type=checkbox]{width:26px;height:26px;min-height:0;flex:none;accent-color:
 .hero{background:var(--primary);color:var(--on-primary);border-radius:20px;padding:20px}
 .hero p{opacity:.95}
 .link{background:none;border:0;color:var(--primary);text-decoration:underline;font-weight:700;cursor:pointer;padding:6px 0;min-height:44px}
+@keyframes alarmPulse{0%,100%{box-shadow:0 0 0 0 rgba(243,162,79,0)}50%{box-shadow:0 0 0 14px rgba(243,162,79,.55)}}
+@keyframes alarmFlash{0%,100%{background:rgba(5,12,24,.62)}50%{background:rgba(120,60,0,.8)}}
+.scrim.alarm{animation:alarmFlash 1s ease-in-out infinite}
+.modal.alarm{animation:alarmPulse 1s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
