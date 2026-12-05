@@ -22,5 +22,5 @@ module.exports = async function (req, res) {
       }
     } finally { await r.cmd(['DEL', 'sc:lock']).catch(function () {}); }
     return h.responder(res, 200, tot);
-  } catch (e) { console.error('cron: fallo del almacenamiento: ' + String(e && e.message).slice(0, 120)); return h.responder(res, 502, { error: 'almacen' }); }
+  } catch (e) { console.error('cron: fallo del almacenamiento: ' + String(e && e.message).slice(0, 120)); return h.responder(res, 502, { error: 'almacen', motivo: String(e && e.message).slice(0, 60) }); }
 };
