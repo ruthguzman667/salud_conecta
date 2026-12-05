@@ -29,7 +29,7 @@ function validar(b) {
   if (!RE_NOMBRE.test(cuidador) || !RE_NOMBRE.test(paciente)) return null;
   if (!(hora.length <= 14 && RE_HORA.test(hora))) return null;
   if (!(Number.isInteger(min) && min >= 1 && min <= 1440)) return null;
-  return { to_email: correo, cuidador: cuidador, paciente: paciente, hora: hora, minutos: String(min) };
+  return { to_email: correo, cuidador: cuidador, paciente: paciente, hora: hora.replace(/\.$/, ''), minutos: String(min) };
 }
 
 function origenValido(req) {
