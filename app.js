@@ -5,7 +5,7 @@ var KEY='saludconecta.mvp.v1', mem=null;
 function fresh(){return {account:null,caregiver:null,meds:[],appts:[],log:{},demo:[],settings:{graceMin:15},push:{on:false,id:null},
   metrics:{openedAt:Date.now(),t:{},addStart:null,firstMedMs:null,regMs:null,help:null,feedback:null,alerts:0},loggedIn:false}}
 function load(){try{var s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return mem||fresh()}
-var S=load();
+var S=load();if(!S.push)S.push={on:false,id:null}; // cuentas guardadas por versiones anteriores no tienen este campo
 function save(quiet){mem=S;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!quiet)scheduleSync()}
 var tab='hoy', addKind='med', queue=[], modalOpen=false, audioCtx=null, toastT=null, extraTimes=1, editing=null;
 
