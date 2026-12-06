@@ -1,0 +1,12 @@
+{
+  "name": "salud-conecta",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Recordatorios de medicamentos y controles con aviso a un cuidador (proyecto académico).",
+  "dependencies": {
+    "web-push": "^3.6.7"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
