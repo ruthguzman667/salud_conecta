@@ -25,7 +25,7 @@ function mark(k){if(!S.metrics.t[k]){S.metrics.t[k]=Date.now();save()}}
 
 
 /* ---------- avisos con la aplicación cerrada (servidor + notificaciones push) ---------- */
-var syncT=null,lastSync=0;
+var syncT=null,lastSync=0,subMissing=false;
 function pushOn(){return !!(S.push&&S.push.on)}
 function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
 function rid(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
@@ -45,7 +45,7 @@ function currentSub(){return navigator.serviceWorker.ready.then(function(reg){re
 function postJSON(url,body){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
 function syncNow(){
   if(!pushOn()||!S.account||!S.push.id)return Promise.resolve(false);
-  return currentSub().then(function(sub){return postJSON('/api/sync',snapshot(sub))}).then(function(r){
+  return currentSub().then(function(sub){subMissing=!sub;return postJSON('/api/sync',snapshot(sub))}).then(function(r){
     S.push.err=r.ok?null:r.status;if(r.ok)S.push.last=Date.now();lastSync=Date.now();save(true);if(tab==='cuidador'&&!modalOpen)render(true);return r.ok
   }).catch(function(){S.push.err='red';save(true);return false})}
 function confirmNow(key){if(pushOn()&&/^\d{4}-\d\d-\d\d\|[a-z0-9]{3,12}\|\d\d:\d\d$/.test(key))postJSON('/api/confirmar',{id:S.push.id,key:key}).catch(function(){})}
@@ -194,10 +194,20 @@ function viewWelcome(){return top()+'<div class="stack">'+
  '<button class="btn ghost" data-act="sample">Ver la aplicación con datos de ejemplo</button>'+
  '<p class="small muted">Prototipo de prueba: los datos se guardan solo en este dispositivo.</p></div>'}
 function viewLogin(){return top()+'<form class="card stack" data-form="login"><h2>Bienvenido, '+esc(first())+'</h2><div><label for="l-pass">Contraseña</label><input id="l-pass" name="pass" type="password" required autocomplete="off"></div><button class="btn" type="submit">Entrar</button><button type="button" class="link" data-act="wipe">Borrar datos y empezar de nuevo</button></form>'}
+function avisoEstado(){
+  var perm=window.Notification?Notification.permission:'unsupported';
+  if(!pushSupported()||(isIOS()&&!isStandalone()))return {t:'Sus recordatorios solo suenan con la aplicación abierta.',p:isIOS()?'En iPhone, instale la aplicación en la pantalla de inicio y ábrala desde su ícono.':'Este navegador no permite avisos con la pantalla apagada. Use Chrome en Android.',go:false};
+  if(perm==='denied')return {t:'Las notificaciones están bloqueadas en este dispositivo.',p:'Con la pantalla apagada no sonará nada. Actívelas en los ajustes del navegador (el candado junto a la dirección) o del teléfono.',go:false};
+  if(!pushOn())return {t:'Sus recordatorios solo suenan con la aplicación abierta.',p:'Active los avisos para que lleguen también con la pantalla apagada.',go:true};
+  if(perm!=='granted')return {t:'Falta permitir las notificaciones.',p:'Sin ese permiso no llegan los avisos con la pantalla apagada.',go:true};
+  if(subMissing)return {t:'Este dispositivo perdió la conexión con los avisos.',p:'Desactive y vuelva a activar los avisos en la pestaña «Cuidador».',go:true};
+  return null}
+function avisoCard(){var a=avisoEstado();if(!a)return '';
+  return '<div class="alert" role="status"><h3>'+esc(a.t)+'</h3><p>'+esc(a.p)+'</p>'+(a.go?'<button class="btn warn" style="margin-top:10px" data-go="cuidador">Ir a activar los avisos</button>':'')+'</div>'}
 function viewHoy(){
   var ds=doses(),now=Date.now(),taken=ds.filter(function(d){return status(d,now)==='taken'}).length;
   var missed=ds.filter(function(d){return status(d,now)==='missed'&&!(S.log[d.key]||{}).taken});
-  var h=top()+'<div class="stack"><div><h1>Hola, '+esc(first())+'</h1><p class="muted">'+esc(new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'}))+'</p></div>'+installCard(true);
+  var h=top()+'<div class="stack"><div><h1>Hola, '+esc(first())+'</h1><p class="muted">'+esc(new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'}))+'</p></div>'+avisoCard()+installCard(true);
   if(ds.length){h+='<div class="card"><div class="row" style="justify-content:space-between"><b>Hoy ha tomado '+taken+' de '+ds.length+'</b></div><div class="bar" style="margin-top:8px"><i style="width:'+Math.round(taken/ds.length*100)+'%"></i></div></div>'}
   missed.forEach(function(d){var l=S.log[d.key]||{};
     h+='<div class="alert" role="alert"><h3>Sin confirmar: '+esc(d.name)+' de las '+esc(fmtTime(d.due))+'</h3><p>'+(S.caregiver&&S.caregiver.name?(isEmail(S.caregiver.contact)?'Puede avisar también por WhatsApp a ':'Avise a ')+esc(S.caregiver.name)+(isEmail(S.caregiver.contact)?'.':' para que le ayude.'):'Agregue un cuidador en la pestaña «Cuidador» para avisarle.')+'</p>'+
